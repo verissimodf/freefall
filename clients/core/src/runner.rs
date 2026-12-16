@@ -69,8 +69,36 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
     Ok(a)
 }
 
-pub const USAGE: &str =
-    "usage: --fake [--brain URL] [--text TEXT] [--mode dry-run|background|guide] [--private NAME] [--seconds N]";
+pub const USAGE: &str = "usage: --fake [--brain URL] [--text TEXT] [--mode dry-run|background|guide] [--private NAME] [--seconds N] [--about] [--version]";
+
+/// Formatted description printed by `--about`.
+pub fn about_text(client_name: &str) -> String {
+    format!(
+        "{client_name}\n\
+         Freefall is an open-source, model-agnostic voice-and-screen computer-use agent\n\
+         for macOS, Windows 11, and Linux (Ubuntu, Rocky Linux, Oracle Linux).\n\n\
+         Safety defaults:\n\
+         - Dry-run is the default: plans actions without injecting input.\n\
+         - Esc twice stops everything and releases held keys and buttons.\n\
+         - Private mode isolates capture and accessibility to one bound app.\n\
+         - Password fields are never read or acted on.\n\
+         - Loopback-only brain connection; no remote telemetry.\n\n\
+         License: MIT\n\
+         Website: https://freefall.run\n\
+         Repository: https://github.com/verissimodf/freefall"
+    )
+}
+
+/// Handle informational flags (`--version`/`-V`, `--about`) before argument parsing.
+pub fn handle_info_flags(client_name: &str, args: &[String]) -> Option<String> {
+    if args.iter().any(|a| a == "--version" || a == "-V") {
+        return Some(client_name.to_string());
+    }
+    if args.iter().any(|a| a == "--about") {
+        return Some(about_text(client_name));
+    }
+    None
+}
 
 /// The fake app instance `--private` binds to in fake runs.
 pub const FAKE_TARGET: TargetBinding = TargetBinding {
@@ -94,6 +122,10 @@ pub fn exit_code(result: Result<(), String>) -> i32 {
 
 pub fn main(client_name: &str, real: fn() -> Result<Backends, String>) -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(info) = handle_info_flags(client_name, &args) {
+        println!("{info}");
+        return 0;
+    }
     let a = match parse_args(&args) {
         Ok(a) => a,
         Err(e) => {
@@ -333,5 +365,18 @@ mod tests {
                 .as_deref(),
             Some("FixtureApp")
         );
+    }
+
+    #[test]
+    fn info_flags_return_version_and_about() {
+        assert_eq!(
+            handle_info_flags("freefall-windows/0.2.0", &s(&["--version"])).as_deref(),
+            Some("freefall-windows/0.2.0")
+        );
+        let about = handle_info_flags("freefall-linux/0.2.0", &s(&["--about"])).unwrap();
+        assert!(about.contains("freefall-linux/0.2.0"));
+        assert!(about.contains("MIT"));
+        assert!(about.contains("Esc twice"));
+        assert!(handle_info_flags("freefall-windows/0.2.0", &s(&["--fake"])).is_none());
     }
 }

@@ -33,7 +33,7 @@ pub mod win;
 use freefall_client_core::fakes;
 use freefall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
 
-pub const CLIENT_NAME: &str = "freefall-windows/0.1";
+pub const CLIENT_NAME: &str = concat!("freefall-windows/", env!("CARGO_PKG_VERSION"));
 
 /// Shown before the first frame: what is shared, with whom, and how to stop.
 pub fn disclosure(a: &Args) -> String {
@@ -54,6 +54,10 @@ pub fn disclosure(a: &Args) -> String {
 /// Windows backends (Windows only).
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(info) = runner::handle_info_flags(CLIENT_NAME, &args) {
+        println!("{info}");
+        return 0;
+    }
     let a = match runner::parse_args(&args) {
         Ok(a) => a,
         Err(e) => {

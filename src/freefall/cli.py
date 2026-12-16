@@ -1227,10 +1227,14 @@ STT_LANGUAGE_HELP = (
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="freefall",
-        description="Voice-and-screen computer-use agent for macOS and Windows",
+        description="Open-source, model-agnostic voice-and-screen computer-use agent for macOS, Windows, and Linux",
     )
     p.add_argument("--version", action="version", version=f"freefall {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    ab = sub.add_parser("about", help="show project description, platforms, safety defaults and links")
+    ab.add_argument("--json", action="store_true", help="print structured JSON")
+    ab.set_defaults(func=cmd_about)
 
     def common(sp):
         sp.add_argument("--config", help="TOML config path")
@@ -1652,6 +1656,67 @@ def cmd_speech_model(args):
         print(f"error {exc}", flush=True)
         return 1
     print("ready", flush=True)
+    return 0
+
+
+def cmd_about(args):
+    import platform
+
+    info = {
+        "name": "Freefall",
+        "version": __version__,
+        "summary": (
+            "Open-source, model-agnostic voice-and-screen computer-use agent. "
+            "Streams screen changes and voice, delegates quick judgments to a fast decision model, "
+            "and executes actions through a safety gate and local loopback brain."
+        ),
+        "platforms": {
+            "macos": "macOS 14+ native Swift menu-bar app and CLI",
+            "windows": "Windows 11 x64 native Rust client (WGC + UIA) with MSI and PowerShell installers",
+            "linux": (
+                "Linux x86_64 native Rust client (X11/Wayland/PipeWire + AT-SPI) "
+                "for Ubuntu, Rocky Linux and Oracle Linux"
+            ),
+        },
+        "modes": ["dry-run", "background", "guide", "drive"],
+        "safety": [
+            "Dry-run by default (prints planned events without injecting input)",
+            "Esc twice within 1 second stops everything and releases held keys/buttons",
+            "Confirmations required before sending, deleting, paying or touching credentials",
+            "Password fields are never read or sent to any model",
+            "Loopback-only brain and local JSONL logs (no telemetry)",
+        ],
+        "host": {
+            "os": platform.system(),
+            "release": platform.release(),
+            "arch": platform.machine(),
+            "python": platform.python_version(),
+        },
+        "license": "MIT",
+        "links": {
+            "website": "https://freefall.run",
+            "repository": "https://github.com/verissimodf/freefall",
+            "upstream": "https://github.com/walidboulanouar/freefall",
+        },
+    }
+    if getattr(args, "json", False):
+        print(json.dumps(info, indent=2))
+        return 0
+    print(f"{info['name']} {info['version']} — {info['summary']}")
+    print()
+    print("Platforms:")
+    for key, desc in info["platforms"].items():
+        print(f"  {key:<8} {desc}")
+    print()
+    print("Safety defaults:")
+    for rule in info["safety"]:
+        print(f"  - {rule}")
+    print()
+    h = info["host"]
+    print(f"Host:    {h['os']} {h['release']} ({h['arch']}), Python {h['python']}")
+    print(f"License: {info['license']}")
+    print(f"Website: {info['links']['website']}")
+    print(f"Repo:    {info['links']['repository']}")
     return 0
 
 
