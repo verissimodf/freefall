@@ -308,17 +308,20 @@ class NoNetwork:
 
         if sys.platform == "win32":
             monkeypatch.setattr(socket.socket, "listen", listen)
-            import asyncio.windows_events as _we
+            try:
+                import asyncio.windows_events as _we
+            except ImportError:
+                _we = None
+            if _we is not None:
+                real_proactor_connect = _we.IocpProactor.connect
 
-            real_proactor_connect = _we.IocpProactor.connect
+                def proactor_connect(self_proactor, conn, address):
+                    if leaves_process(conn, address):
+                        me.calls.append(("proactor_connect", address))
+                        raise AssertionError(f"network call to {address}")
+                    return real_proactor_connect(self_proactor, conn, address)
 
-            def proactor_connect(self_proactor, conn, address):
-                if leaves_process(conn, address):
-                    me.calls.append(("proactor_connect", address))
-                    raise AssertionError(f"network call to {address}")
-                return real_proactor_connect(self_proactor, conn, address)
-
-            monkeypatch.setattr(_we.IocpProactor, "connect", proactor_connect)
+                monkeypatch.setattr(_we.IocpProactor, "connect", proactor_connect)
         monkeypatch.setattr(socket.socket, "connect", connect)
         monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
         monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
