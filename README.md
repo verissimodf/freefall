@@ -12,6 +12,8 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 or later">
 </p>
 
+<p align="center"><sub><b>English</b> · <a href="README.pt-BR.md">Português (Brasil)</a></sub></p>
+
 <p align="center"><b>The #1 open-source alternative to OpenAI Skydive. Talk, it clicks.</b></p>
 
 <p align="center">
@@ -50,6 +52,40 @@ open app/build/Freefall.app
 2. Open System Settings > Privacy & Security and click **Open Anyway** (on macOS 14 you can instead right-click the app and choose **Open**).
 
 Once is enough. The one-line installer skips this step: it checks the download against the release's `SHA256SUMS` first and only then clears the quarantine flag on Freefall.app.
+
+### Windows 11 (preview)
+
+Freefall ships a Windows x64 MSI installer (`Freefall-windows-x64.msi`) bundling the Rust client (`freefall-windows.exe` on `PATH`) and a standalone Python 3.12 brain (`freefall-brain.cmd`). See [clients/windows/README.md](clients/windows/README.md) for architecture details and limitations.
+
+**Option 1 — Download the MSI and verify its SHA-256:**
+
+1. Download `Freefall-windows-x64.msi` and `SHA256SUMS` from the [releases page](https://github.com/verissimodf/freefall/releases).
+2. Verify the file hash in PowerShell before running the installer:
+
+```powershell
+(Get-FileHash -Algorithm SHA256 .\Freefall-windows-x64.msi).Hash.ToLowerInvariant()
+Select-String -Path .\SHA256SUMS -Pattern 'Freefall-windows-x64\.msi'
+```
+
+3. Confirm that both 64-character SHA-256 hashes match identically, then run `msiexec /i .\Freefall-windows-x64.msi` (or double-click the MSI).
+
+**SmartScreen warning (unsigned MSI):** The Windows MSI is **not signed with an Authenticode code-signing certificate yet**, so Windows Defender SmartScreen will display *"Windows protected your PC"* (*Unknown publisher*). Only click **More info → Run anyway** after verifying that the SHA-256 matches `SHA256SUMS`.
+
+**Option 2 — One-line PowerShell installer** (downloads `SHA256SUMS` and the MSI over HTTPS, fails closed if the SHA-256 does not match, unblocks the file only after verification, and launches `msiexec`):
+
+```powershell
+irm https://raw.githubusercontent.com/verissimodf/freefall/main/docs/install.ps1 | iex
+```
+
+After installation, open a new terminal and verify:
+
+```powershell
+freefall-windows --help
+& "$env:ProgramFiles\Freefall\brain\python\python.exe" -B -m freefall.cli doctor
+& "$env:ProgramFiles\Freefall\brain\python\python.exe" -B -m freefall.cli run --provider fake:demo --decider local --text hi
+```
+
+To uninstall cleanly, use **Settings → Apps → Installed apps → Freefall → Uninstall** or `msiexec /x .\Freefall-windows-x64.msi`.
 
 The app starts its own brain. Onboarding asks for three permissions, lets you pick a model and paste its key (saved in your login Keychain), tells you plainly what it will send and to whom (see [What leaves your computer](#what-leaves-your-computer)), then runs a **dry run**: Freefall plans steps on your real screen and shows where it would act, and clicks nothing. No key yet? Pick **Demo**, a scripted model that needs no key and no network.
 
