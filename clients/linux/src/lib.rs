@@ -57,7 +57,7 @@ use freefall_client_core::session::UserMonitor;
 
 use crate::monitor::ChannelMonitor;
 
-pub const CLIENT_NAME: &str = "freefall-linux/0.1";
+pub const CLIENT_NAME: &str = concat!("freefall-linux/", env!("CARGO_PKG_VERSION"));
 
 /// Shown before the first frame: what is shared, with whom, and how to stop.
 pub fn disclosure(a: &Args) -> String {
@@ -114,6 +114,10 @@ pub fn user_monitor(mut monitor: ChannelMonitor) -> UserMonitor {
 /// Linux backends (Linux only).
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(info) = runner::handle_info_flags(CLIENT_NAME, &args) {
+        println!("{info}");
+        return 0;
+    }
     let a = match runner::parse_args(&args) {
         Ok(a) => a,
         Err(e) => {
