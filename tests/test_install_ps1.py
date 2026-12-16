@@ -76,7 +76,7 @@ def test_script_runs_only_from_its_last_line() -> None:
         for ln in SCRIPT.read_text(encoding="utf-8").splitlines()
         if ln.strip() and not ln.strip().startswith("#")
     ]
-    assert lines[-1] == "Invoke-FreefallInstall"
+    assert lines[-1].startswith("try { Invoke-FreefallInstall }")
 
 
 def test_good_hash_verifies_and_cleans_up(tmp_path: Path, win_release: Path) -> None:

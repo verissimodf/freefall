@@ -110,7 +110,7 @@ function Invoke-FreefallInstall {
     Write-Host "Checksum OK ($MsiName): $Actual"
 
     # Clear Mark-of-the-Web only on this file, and only after its SHA-256 matched.
-    if (Get-Command Unblock-File -ErrorAction SilentlyContinue) {
+    if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::Windows)) {
       Unblock-File -LiteralPath $MsiPath -ErrorAction SilentlyContinue
     }
 
@@ -141,4 +141,4 @@ function Invoke-FreefallInstall {
 }
 
 # Everything runs from here, so a download cut short by the network runs nothing.
-Invoke-FreefallInstall
+try { Invoke-FreefallInstall } catch { [Console]::Error.WriteLine("error: " + $_.Exception.Message); exit 1 }
