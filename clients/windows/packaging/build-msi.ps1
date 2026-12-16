@@ -110,7 +110,7 @@ Write-Host "4/4 MSI (WiX $WixVersion)"
 # another release cannot silently reuse the previous wix.exe.
 $Tools = Join-Path $Out ("tools\wix-" + [Uri]::EscapeDataString($WixVersion))
 if (-not (Test-Path -LiteralPath (Join-Path $Tools "wix.exe"))) {
-  dotnet tool install --tool-path $Tools wix --version $WixVersion
+  dotnet tool install --tool-path $Tools wix --version $WixVersion --add-source https://api.nuget.org/v3/index.json
   if ($LASTEXITCODE -ne 0) { throw "cannot install WiX $WixVersion" }
 }
 $Msi = Join-Path $Out "Freefall-$Version-x64.msi"
