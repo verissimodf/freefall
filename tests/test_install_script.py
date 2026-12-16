@@ -34,11 +34,33 @@ def write_sums(release: Path, entries: dict[str, str]) -> None:
     (release / "SHA256SUMS").write_text("".join(f"{h}  {n}\n" for n, h in entries.items()), encoding="utf-8")
 
 
+def _find_sh() -> str | None:
+    sh = shutil.which("sh")
+    if sh:
+        return sh
+    if sys.platform == "win32":
+        git = shutil.which("git")
+        if git:
+            root = Path(git).resolve().parent.parent
+            for rel in ("usr/bin/sh.exe", "bin/sh.exe"):
+                candidate = root / rel
+                if candidate.is_file():
+                    return str(candidate)
+    return None
+
+
 def run(tmp_path: Path, release: Path, dest: Path, **extra: str) -> subprocess.CompletedProcess:
+    sh = _find_sh()
+    if sh is None:
+        pytest.skip("sh not installed")
     tmpdir = tmp_path / "t"
     tmpdir.mkdir(exist_ok=True)
+    path = os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+    sh_dir = str(Path(sh).parent)
+    if sh_dir not in path.split(os.pathsep):
+        path = f"{path}{os.pathsep}{sh_dir}"
     env = {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"),
+        "PATH": path,
         "HOME": str(tmp_path / "home"),
         "TMPDIR": str(tmpdir),
         "FREEFALL_RELEASE_URL": release.as_uri(),
@@ -46,7 +68,7 @@ def run(tmp_path: Path, release: Path, dest: Path, **extra: str) -> subprocess.C
         "FREEFALL_NO_OPEN": "1",
         **extra,
     }
-    return subprocess.run(["sh", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=120)
+    return subprocess.run([sh, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=120)
 
 
 def leftovers(tmp_path: Path) -> list[Path]:
