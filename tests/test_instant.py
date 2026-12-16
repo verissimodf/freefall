@@ -269,6 +269,7 @@ class NoNetwork:
         real_connect = socket.socket.connect
         real_connect_ex = socket.socket.connect_ex
         real_listen = socket.socket.listen
+        real_getaddrinfo = socket.getaddrinfo
         listening = set()
         me = self
 
@@ -293,8 +294,12 @@ class NoNetwork:
                 raise AssertionError(f"network call to {address}")
             return real_connect_ex(sock, address)
 
-        def getaddrinfo(*args, **kwargs):
-            me.calls.append(("getaddrinfo", args[:2]))
+        def getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+            if sys.platform == "win32" and host == "127.0.0.1":
+                port_num = 0 if port in (0, "0", None) else int(port)
+                if port_num == 0 or ("127.0.0.1", port_num) in listening:
+                    return real_getaddrinfo(host, port, family, type, proto, flags | socket.AI_NUMERICHOST)
+            me.calls.append(("getaddrinfo", (host, port)))
             raise AssertionError("DNS lookup")
 
         def no_model(*args, **kwargs):
@@ -303,6 +308,17 @@ class NoNetwork:
 
         if sys.platform == "win32":
             monkeypatch.setattr(socket.socket, "listen", listen)
+            import asyncio.windows_events as _we
+
+            real_proactor_connect = _we.IocpProactor.connect
+
+            def proactor_connect(self_proactor, conn, address):
+                if leaves_process(conn, address):
+                    me.calls.append(("proactor_connect", address))
+                    raise AssertionError(f"network call to {address}")
+                return real_proactor_connect(self_proactor, conn, address)
+
+            monkeypatch.setattr(_we.IocpProactor, "connect", proactor_connect)
         monkeypatch.setattr(socket.socket, "connect", connect)
         monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
         monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
