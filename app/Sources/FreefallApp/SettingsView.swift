@@ -540,10 +540,30 @@ struct SettingsView: View {
             Section {
                 HStack(spacing: 12) {
                     DropMark(size: 36)
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Freefall").font(T.title)
-                        Text("Version \(Freefall.version). Open source, model-agnostic.").font(T.callout).foregroundStyle(P.ink2)
+                        Text("Version \(Freefall.version) — Open-source, model-agnostic voice & screen agent.")
+                            .font(T.callout)
+                            .foregroundStyle(P.ink2)
                     }
+                }
+                Text("Freefall streams screen changes and voice to your chosen model (OpenAI, Anthropic, Gemini, OpenRouter, or local servers), hands quick judgments to a fast decision model, and runs actions through a local safety gate.")
+                    .font(T.callout)
+                    .foregroundStyle(P.ink2)
+            }
+            Section("Safety & Privacy") {
+                Text("Dry-run by default in CLI and Background by default in the app. Press Esc twice to stop everything immediately. Password fields are never read, confirmations guard destructive actions, and there is no remote telemetry.")
+                    .font(T.callout)
+                    .foregroundStyle(P.ink2)
+            }
+            Section("Platforms & License") {
+                LabeledContent("Platforms", value: "macOS 14+, Windows 11, Linux (Ubuntu, Rocky, Oracle)")
+                LabeledContent("License", value: "MIT")
+                if let site = URL(string: "https://freefall.run") {
+                    Link("Website (freefall.run)", destination: site)
+                }
+                if let repo = URL(string: "https://github.com/verissimodf/freefall") {
+                    Link("GitHub Repository", destination: repo)
                 }
             }
         }
